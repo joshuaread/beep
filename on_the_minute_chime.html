@@ -3,14 +3,14 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>On-The-Minute Precision Chime</title>
+    <title>Minute Chime · 30m Streak Timer</title>
     <!-- Load Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Load Inter & JetBrains Mono fonts for crisp digital clock aesthetics -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
-    
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+
     <script>
         tailwind.config = {
             darkMode: 'class',
@@ -32,134 +32,298 @@
         }
     </script>
     <style>
-        /* Custom animations and range slider polish */
         body {
             background-color: #090d16;
             color: #f8fafc;
             -webkit-tap-highlight-color: transparent;
         }
 
+        /* Visually hidden utility for screen-reader-only live announcements */
+        .visually-hidden:where(:not(:focus-within, :active)) {
+            position: absolute !important;
+            clip-path: inset(50%) !important;
+            overflow: hidden !important;
+            width: 1px !important;
+            height: 1px !important;
+            margin: -1px !important;
+            padding: 0 !important;
+            border: 0 !important;
+            white-space: nowrap !important;
+        }
+
+        /* High-contrast accessible keyboard focus indicator across all controls */
+        :where(button, input):focus-visible {
+            outline: 2px solid #38bdf8;
+            outline-offset: 3px;
+        }
+
         /* Pulse ripple animation when chime triggers */
         @keyframes pulseRipple {
             0% {
-                transform: scale(0.96);
-                opacity: 0.85;
-                box-shadow: 0 0 0 0 rgba(56, 189, 248, 0.7);
+                transform: scale(0.97);
+                opacity: 0.9;
+                box-shadow: 0 0 0 0 var(--pulse-color, rgba(56, 189, 248, 0.7));
             }
             70% {
-                transform: scale(1.04);
+                transform: scale(1.03);
                 opacity: 0;
-                box-shadow: 0 0 0 32px rgba(56, 189, 248, 0);
+                box-shadow: 0 0 0 28px rgba(56, 189, 248, 0);
             }
             100% {
-                transform: scale(1.05);
+                transform: scale(1.04);
+                opacity: 0;
+            }
+        }
+
+        @keyframes pulseFadeReduced {
+            0% {
+                opacity: 0.85;
+            }
+            100% {
                 opacity: 0;
             }
         }
 
         .animate-chime-pulse {
-            animation: pulseRipple 0.85s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+            animation: pulseFadeReduced 0.6s ease-out forwards;
         }
 
-        /* Smooth SVG ring transition */
+        @media (prefers-reduced-motion: no-preference) {
+            .animate-chime-pulse {
+                animation: pulseRipple 0.85s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+            }
+        }
+
+        /* Smooth SVG ring transitions */
         .progress-ring-circle {
-            transition: stroke-dashoffset 0.08s linear;
             transform: rotate(-90deg);
             transform-origin: 50% 50%;
+            transition: stroke-dashoffset 0.08s linear, stroke 0.3s ease;
         }
 
-        /* Custom subtle range input styling */
-        input[type=range] {
+        .session-ring-circle {
+            transform: rotate(-90deg);
+            transform-origin: 50% 50%;
+            transition: stroke-dashoffset 0.45s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.25s ease;
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .progress-ring-circle,
+            .session-ring-circle {
+                transition: stroke 0.2s ease, opacity 0.2s ease;
+            }
+        }
+
+        /* Hide default browser spinners on numeric goal input (custom -/+ steppers provided) */
+        input[type="number"]::-webkit-inner-spin-button,
+        input[type="number"]::-webkit-outer-spin-button {
             -webkit-appearance: none;
+            margin: 0;
+        }
+        input[type="number"] {
+            -moz-appearance: textfield;
+            appearance: textfield;
+            font-size: max(1rem, 1em);
+        }
+
+        /* Cross-browser accessible range slider with filled active track */
+        input[type="range"] {
+            --slider-track-size: 0.4375rem;
+            --slider-thumb-size: 1.25rem;
+            --slider-track-radius: 999px;
+            --slider-thumb-radius: 50%;
+            --slider-track-color: #334155;
+            --slider-fill-color: #38bdf8;
+            --slider-thumb-color: #38bdf8;
+            --slider-direction: to right;
+
+            --attr-min: attr(min type(<number>), 0);
+            --attr-max: attr(max type(<number>), 100);
+            --control-value: attr(value type(<number>), 75);
+            --slider-progress: calc(
+                progress(var(--control-value), var(--attr-min), var(--attr-max)) * 100%
+            );
+
+            appearance: none;
+            -webkit-appearance: none;
+            inline-size: 100%;
+            block-size: 2.25rem;
+            margin: 0;
+            padding: 0;
+            border: 0;
+            border-radius: 0.5rem;
             background: transparent;
-        }
-        input[type=range]::-webkit-slider-runnable-track {
-            width: 100%;
-            height: 6px;
             cursor: pointer;
-            background: #1e293b;
-            border-radius: 999px;
         }
-        input[type=range]::-webkit-slider-thumb {
-            height: 18px;
-            width: 18px;
-            border-radius: 50%;
-            background: #38bdf8;
-            cursor: pointer;
+
+        @supports not (opacity: progress(1, 0, 100)) {
+            input[type="range"] {
+                --slider-progress: calc(
+                    (var(--control-value) - var(--attr-min)) /
+                    (var(--attr-max) - var(--attr-min)) * 100%
+                );
+            }
+        }
+
+        input[type="range"]:focus-visible {
+            outline: 2px solid var(--slider-fill-color);
+            outline-offset: 4px;
+        }
+
+        /* WebKit / Blink */
+        input[type="range"]::-webkit-slider-runnable-track {
+            block-size: var(--slider-track-size);
+            border: 0;
+            border-radius: var(--slider-track-radius);
+            background: linear-gradient(
+                var(--slider-direction),
+                var(--slider-fill-color) var(--slider-progress),
+                var(--slider-track-color) var(--slider-progress)
+            );
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
             -webkit-appearance: none;
-            margin-top: -6px;
-            box-shadow: 0 0 10px rgba(56, 189, 248, 0.5);
+            appearance: none;
+            inline-size: var(--slider-thumb-size);
+            block-size: var(--slider-thumb-size);
+            margin-block-start: calc((var(--slider-track-size) - var(--slider-thumb-size)) / 2);
+            border: 2px solid #090d16;
+            border-radius: var(--slider-thumb-radius);
+            background: var(--slider-thumb-color);
+            box-shadow: 0 0 10px rgba(56, 189, 248, 0.45);
             transition: transform 0.15s ease, background-color 0.15s ease;
         }
-        input[type=range]::-webkit-slider-thumb:hover {
-            transform: scale(1.15);
+
+        input[type="range"]::-webkit-slider-thumb:hover {
+            transform: scale(1.12);
+            background: #7dd3fc;
+        }
+
+        /* Firefox */
+        input[type="range"]::-moz-range-track {
+            block-size: var(--slider-track-size);
+            border: 0;
+            border-radius: var(--slider-track-radius);
+            background: var(--slider-track-color);
+        }
+
+        input[type="range"]::-moz-range-progress {
+            block-size: var(--slider-track-size);
+            border-radius: var(--slider-track-radius);
+            background: var(--slider-fill-color);
+        }
+
+        input[type="range"]::-moz-range-thumb {
+            inline-size: var(--slider-thumb-size);
+            block-size: var(--slider-thumb-size);
+            border: 2px solid #090d16;
+            border-radius: var(--slider-thumb-radius);
+            background: var(--slider-thumb-color);
+            box-shadow: 0 0 10px rgba(56, 189, 248, 0.45);
+            transition: transform 0.15s ease, background-color 0.15s ease;
+        }
+
+        input[type="range"]::-moz-range-thumb:hover {
+            transform: scale(1.12);
             background: #7dd3fc;
         }
     </style>
 </head>
 <body class="min-h-screen flex flex-col items-center justify-center p-4 sm:p-6 selection:bg-sky-500/30">
 
+    <!-- Centralized polite live region for key session milestones -->
+    <div id="srAnnouncer" class="visually-hidden" aria-live="polite" aria-atomic="true"></div>
+
     <!-- Main Container -->
-    <main class="w-full max-w-md mx-auto flex flex-col gap-5">
-        
+    <main class="w-full max-w-md mx-auto flex flex-col gap-4">
+
         <!-- Top Header & Status Pill -->
         <header class="flex items-center justify-between px-1">
             <div class="flex items-center gap-2.5">
                 <div class="w-8 h-8 rounded-xl bg-sky-500/10 border border-sky-500/20 flex items-center justify-center text-sky-400">
-                    <!-- Bell / Pulse Icon -->
-                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                         <circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>
                     </svg>
                 </div>
                 <div>
                     <h1 class="text-sm font-semibold tracking-wide text-slate-100">MINUTE CHIME</h1>
-                    <p class="text-[11px] text-slate-400">System-Clock Synced</p>
+                    <p class="text-[11px] text-slate-400">On-the-Minute Streak Timer</p>
                 </div>
             </div>
 
             <!-- Live Status Indicator -->
             <div id="statusBadge" class="flex items-center gap-2 px-3 py-1.5 rounded-full bg-slate-900 border border-slate-800 text-xs font-medium text-slate-400 transition-colors duration-300">
-                <span id="statusDot" class="w-2 h-2 rounded-full bg-slate-600"></span>
+                <span id="statusDot" class="w-2 h-2 rounded-full bg-slate-500"></span>
                 <span id="statusText">Standby</span>
             </div>
         </header>
 
-        <!-- Primary Clock & Radial Progress Card -->
-        <section id="clockCard" class="relative bg-slate-900/90 border border-slate-800/90 rounded-3xl p-6 sm:p-8 flex flex-col items-center justify-center shadow-2xl overflow-hidden transition-colors duration-300">
-            
-            <!-- Visual Flash Overlay on Beep -->
-            <div id="visualFlash" class="pointer-events-none absolute inset-0 rounded-3xl border-2 border-sky-400 opacity-0"></div>
+        <!-- Primary Clock, Streak Ring & Controls Card -->
+        <section id="clockCard" class="relative bg-slate-900/90 border border-slate-800/90 rounded-3xl p-5 sm:p-7 flex flex-col items-center justify-center shadow-2xl overflow-hidden transition-colors duration-300">
 
-            <!-- Radial Progress Ring Container -->
+            <!-- Visual Flash Overlay on Beep -->
+            <div id="visualFlash" aria-hidden="true" class="pointer-events-none absolute inset-0 rounded-3xl border-2 border-sky-400 opacity-0"></div>
+
+            <!-- Concentric Radial Progress Ring Container -->
             <div class="relative w-60 h-60 sm:w-64 sm:h-64 flex items-center justify-center">
-                <svg class="w-full h-full" viewBox="0 0 240 240">
-                    <!-- Background Track -->
-                    <circle 
-                        cx="120" cy="120" r="106" 
-                        fill="none" 
-                        stroke="#1e293b" 
+                <svg aria-hidden="true" class="w-full h-full" viewBox="0 0 240 240">
+                    <!-- Outer Track: Seconds in current minute -->
+                    <circle
+                        cx="120" cy="120" r="108"
+                        fill="none"
+                        stroke="#1e293b"
                         stroke-width="6"
                     />
-                    <!-- Active Countdown Progress Arc -->
-                    <circle 
+                    <!-- Outer Active Arc: Countdown to :00 -->
+                    <circle
                         id="progressRing"
                         class="progress-ring-circle"
-                        cx="120" cy="120" r="106" 
-                        fill="none" 
-                        stroke="#38bdf8" 
+                        cx="120" cy="120" r="108"
+                        fill="none"
+                        stroke="#38bdf8"
                         stroke-width="6"
                         stroke-linecap="round"
-                        stroke-dasharray="666.017"
-                        stroke-dashoffset="666.017"
+                        stroke-dasharray="678.584"
+                        stroke-dashoffset="678.584"
+                    />
+
+                    <!-- Inner Track: Overall X-minute streak progress -->
+                    <circle
+                        cx="120" cy="120" r="95"
+                        fill="none"
+                        stroke="#1e293b"
+                        stroke-opacity="0.65"
+                        stroke-width="4"
+                    />
+                    <!-- Inner Active Arc: Completed minutes / target -->
+                    <circle
+                        id="sessionRing"
+                        class="session-ring-circle"
+                        cx="120" cy="120" r="95"
+                        fill="none"
+                        stroke="#34d399"
+                        stroke-width="4"
+                        stroke-linecap="round"
+                        stroke-dasharray="596.903"
+                        stroke-dashoffset="596.903"
+                        opacity="0"
                     />
                 </svg>
 
-                <!-- Center Digital Readout -->
-                <div class="absolute inset-0 flex flex-col items-center justify-center text-center">
-                    <span class="text-[11px] font-medium uppercase tracking-widest text-slate-400 mb-1">Current Time</span>
-                    
-                    <!-- Main HH:MM:SS Readout -->
-                    <div class="font-mono text-3xl sm:text-4xl font-bold tracking-tight text-white flex items-baseline">
+                <!-- Center Streak + Clock Readout -->
+                <div class="absolute inset-0 flex flex-col items-center justify-center text-center px-6">
+                    <span id="ringModeLabel" class="text-[10px] font-semibold uppercase tracking-widest text-slate-400 mb-0.5">Minutes</span>
+
+                    <!-- Hero Streak Counter (X / Goal) -->
+                    <div class="font-mono flex items-baseline justify-center leading-none">
+                        <span id="completedCountEl" class="text-4xl sm:text-5xl font-bold tracking-tight text-white">0</span>
+                        <span class="text-slate-500 text-xl sm:text-2xl font-semibold mx-1">/</span>
+                        <span id="targetCountEl" class="text-xl sm:text-2xl font-semibold text-slate-400">30</span>
+                    </div>
+
+                    <!-- Synced Wall Clock HH:MM:SS -->
+                    <div class="mt-2 font-mono text-sm font-semibold tracking-tight text-slate-300 flex items-baseline">
                         <span id="clockHours">00</span>
                         <span class="text-slate-500 mx-0.5">:</span>
                         <span id="clockMinutes">00</span>
@@ -167,37 +331,76 @@
                         <span id="clockSeconds" class="text-sky-400">00</span>
                     </div>
 
-                    <!-- Countdown to Top of Minute -->
-                    <div class="mt-2.5 px-3 py-1 rounded-full bg-slate-950/70 border border-slate-800/80 flex items-center gap-1.5">
-                        <span class="text-[11px] text-slate-400">Next chime in</span>
-                        <span id="countdownText" class="font-mono text-xs font-semibold text-slate-200">60.0s</span>
+                    <!-- Countdown to Top of Minute / Status Pill -->
+                    <div id="countdownPill" class="mt-2 px-3 py-1 rounded-full bg-slate-950/75 border border-slate-800/80 flex items-center gap-1.5 transition-colors">
+                        <span id="countdownPrefix" class="text-[11px] text-slate-400">Next beep</span>
+                        <span id="countdownText" class="font-mono text-xs font-semibold text-slate-100">60.0s</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Visual Streak Progress Bar / Minute Tiles -->
+            <div class="w-full mt-5 pt-4 border-t border-slate-800/80">
+                <div class="flex items-center justify-between text-xs mb-2.5">
+                    <span id="streakSummaryLabel" class="font-medium text-slate-300">0 of 30 minutes</span>
+                    <span id="etaLabel" class="font-mono text-[11px] text-slate-400">Final beep --:--</span>
+                </div>
+
+                <!-- Accessible Progressbar Container -->
+                <div
+                    id="streakProgressbar"
+                    role="progressbar"
+                    aria-label="Session minute streak progress"
+                    aria-valuemin="0"
+                    aria-valuemax="30"
+                    aria-valuenow="0"
+                    aria-valuetext="0 of 30 minutes completed"
+                >
+                    <!-- Discrete Minute Tiles (shown for goals <= 60 min) -->
+                    <div id="streakTiles" class="grid gap-1.5" aria-hidden="true"></div>
+
+                    <!-- Smooth Bar Fallback (shown for goals > 60 min) -->
+                    <div id="streakLinearTrack" class="hidden w-full h-2.5 rounded-full bg-slate-800 overflow-hidden" aria-hidden="true">
+                        <div id="streakLinearFill" class="h-full rounded-full bg-emerald-400 transition-[width] duration-300" style="width: 0%"></div>
                     </div>
                 </div>
             </div>
 
             <!-- Primary Action Buttons -->
-            <div class="w-full grid grid-cols-3 gap-3 mt-6">
-                <!-- Start / Stop Toggle (2 cols) -->
-                <button 
-                    id="toggleBtn" 
+            <div class="w-full flex items-center gap-2.5 mt-5">
+                <!-- Start / Pause / Resume / New Session -->
+                <button
+                    id="toggleBtn"
                     type="button"
-                    class="col-span-2 py-3.5 px-5 rounded-2xl font-semibold text-sm flex items-center justify-center gap-2.5 bg-sky-500 hover:bg-sky-400 active:scale-[0.98] text-slate-950 shadow-lg shadow-sky-500/20 transition-all cursor-pointer">
-                    <svg id="toggleIconPlay" xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 fill-current" viewBox="0 0 24 24">
+                    class="flex-1 min-h-[48px] py-3 px-4 rounded-2xl font-semibold text-sm flex items-center justify-center gap-2 bg-sky-500 hover:bg-sky-400 active:scale-[0.98] text-slate-950 shadow-lg shadow-sky-500/20 transition-all cursor-pointer">
+                    <svg id="toggleIconPlay" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 fill-current shrink-0" viewBox="0 0 24 24">
                         <polygon points="5 3 19 12 5 21 5 3"/>
                     </svg>
-                    <svg id="toggleIconStop" xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 fill-current hidden" viewBox="0 0 24 24">
-                        <rect x="6" y="6" width="12" height="12" rx="2"/>
+                    <svg id="toggleIconPause" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 fill-current shrink-0 hidden" viewBox="0 0 24 24">
+                        <rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/>
                     </svg>
-                    <span id="toggleBtnText">Start Chime</span>
+                    <span id="toggleBtnText">Start 30m</span>
                 </button>
 
-                <!-- Test Beep Button (1 col) -->
-                <button 
-                    id="testBtn" 
+                <!-- Reset Session Button -->
+                <button
+                    id="resetBtn"
                     type="button"
-                    class="col-span-1 py-3.5 px-3 rounded-2xl font-medium text-sm flex items-center justify-center gap-1.5 bg-slate-800 hover:bg-slate-700 active:scale-[0.98] text-slate-200 border border-slate-700/70 transition-all cursor-pointer"
-                    title="Trigger a test sound immediately">
-                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-sky-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    disabled
+                    class="min-h-[48px] min-w-[80px] py-3 px-3.5 rounded-2xl font-medium text-sm flex items-center justify-center gap-1.5 bg-slate-800 hover:bg-slate-700 active:scale-[0.98] text-slate-200 border border-slate-700/70 transition-all cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-slate-800 disabled:active:scale-100">
+                    <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-slate-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>
+                    </svg>
+                    <span id="resetBtnText">Reset</span>
+                </button>
+
+                <!-- Test Beep Button -->
+                <button
+                    id="testBtn"
+                    type="button"
+                    aria-label="Test chime sound"
+                    class="min-h-[48px] min-w-[74px] py-3 px-3.5 rounded-2xl font-medium text-sm flex items-center justify-center gap-1.5 bg-slate-800 hover:bg-slate-700 active:scale-[0.98] text-slate-200 border border-slate-700/70 transition-all cursor-pointer">
+                    <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-sky-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                         <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
                     </svg>
                     <span>Test</span>
@@ -205,65 +408,107 @@
             </div>
         </section>
 
-        <!-- Audio Customization Panel -->
-        <section class="bg-slate-900/90 border border-slate-800/90 rounded-3xl p-5 flex flex-col gap-5 shadow-xl">
-            <div class="flex items-center justify-between">
-                <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-400">Audio Synthesis Settings</h2>
-                <span class="text-[11px] font-mono text-slate-500">Web Audio API</span>
+        <!-- Session Goal Card -->
+        <section class="bg-slate-900/90 border border-slate-800/90 rounded-3xl p-5 flex flex-col gap-4 shadow-xl">
+            <div class="flex items-center justify-between gap-3">
+                <div>
+                    <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-400">Session Goal</h2>
+                    <label for="goalMinutesInput" class="block text-xs text-slate-300 mt-1">Minutes to beep in a row</label>
+                </div>
+
+                <!-- Numeric Stepper Control -->
+                <div class="flex items-center gap-1.5 bg-slate-950/70 p-1 rounded-2xl border border-slate-800/90">
+                    <button
+                        id="goalDecrementBtn"
+                        type="button"
+                        aria-label="Decrease target minutes"
+                        class="w-10 h-10 rounded-xl bg-slate-800/90 hover:bg-slate-700 active:scale-95 text-slate-200 font-semibold text-lg flex items-center justify-center transition-all cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed">
+                        −
+                    </button>
+                    <input
+                        id="goalMinutesInput"
+                        name="goalMinutes"
+                        type="number"
+                        inputmode="numeric"
+                        min="1"
+                        max="240"
+                        step="1"
+                        value="30"
+                        class="w-14 h-10 bg-transparent text-center font-mono font-bold text-white rounded-xl border border-transparent focus:border-sky-500/60"
+                    >
+                    <button
+                        id="goalIncrementBtn"
+                        type="button"
+                        aria-label="Increase target minutes"
+                        class="w-10 h-10 rounded-xl bg-slate-800/90 hover:bg-slate-700 active:scale-95 text-slate-200 font-semibold text-lg flex items-center justify-center transition-all cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed">
+                        +
+                    </button>
+                </div>
             </div>
+
+            <!-- Quick Minute Presets -->
+            <div class="grid grid-cols-6 gap-1.5" role="group" aria-label="Target minute presets" id="presetSelector">
+                <button type="button" data-minutes="10" aria-pressed="false" class="preset-btn min-h-[38px] py-2 px-1 rounded-xl text-xs font-mono font-semibold border transition-all cursor-pointer bg-slate-950/60 border-slate-800 text-slate-400 hover:text-slate-200">10m</button>
+                <button type="button" data-minutes="15" aria-pressed="false" class="preset-btn min-h-[38px] py-2 px-1 rounded-xl text-xs font-mono font-semibold border transition-all cursor-pointer bg-slate-950/60 border-slate-800 text-slate-400 hover:text-slate-200">15m</button>
+                <button type="button" data-minutes="20" aria-pressed="false" class="preset-btn min-h-[38px] py-2 px-1 rounded-xl text-xs font-mono font-semibold border transition-all cursor-pointer bg-slate-950/60 border-slate-800 text-slate-400 hover:text-slate-200">20m</button>
+                <button type="button" data-minutes="30" aria-pressed="true" class="preset-btn min-h-[38px] py-2 px-1 rounded-xl text-xs font-mono font-semibold border transition-all cursor-pointer bg-sky-500/15 border-sky-500/50 text-sky-300">30m</button>
+                <button type="button" data-minutes="45" aria-pressed="false" class="preset-btn min-h-[38px] py-2 px-1 rounded-xl text-xs font-mono font-semibold border transition-all cursor-pointer bg-slate-950/60 border-slate-800 text-slate-400 hover:text-slate-200">45m</button>
+                <button type="button" data-minutes="60" aria-pressed="false" class="preset-btn min-h-[38px] py-2 px-1 rounded-xl text-xs font-mono font-semibold border transition-all cursor-pointer bg-slate-950/60 border-slate-800 text-slate-400 hover:text-slate-200">60m</button>
+            </div>
+        </section>
+
+        <!-- Audio Settings Panel -->
+        <section class="bg-slate-900/90 border border-slate-800/90 rounded-3xl p-5 flex flex-col gap-4 shadow-xl">
+            <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-400">Audio Settings</h2>
 
             <!-- Tone Selector Pills -->
             <div class="flex flex-col gap-2">
-                <label class="text-xs font-medium text-slate-300">Chime Tone</label>
-                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2" id="toneSelector">
-                    <button type="button" data-tone="beep" class="tone-btn py-2.5 px-2 rounded-xl text-xs font-medium border transition-all cursor-pointer bg-sky-500/15 border-sky-500/50 text-sky-300">
+                <span id="toneGroupLabel" class="text-xs font-medium text-slate-300">Chime Tone</span>
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2" role="group" aria-labelledby="toneGroupLabel" id="toneSelector">
+                    <button type="button" data-tone="beep" aria-pressed="true" class="tone-btn min-h-[40px] py-2 px-2 rounded-xl text-xs font-medium border transition-all cursor-pointer bg-sky-500/15 border-sky-500/50 text-sky-300">
                         Crisp Beep
                     </button>
-                    <button type="button" data-tone="chime" class="tone-btn py-2.5 px-2 rounded-xl text-xs font-medium border transition-all cursor-pointer bg-slate-950/60 border-slate-800 text-slate-400 hover:text-slate-200">
+                    <button type="button" data-tone="chime" aria-pressed="false" class="tone-btn min-h-[40px] py-2 px-2 rounded-xl text-xs font-medium border transition-all cursor-pointer bg-slate-950/60 border-slate-800 text-slate-400 hover:text-slate-200">
                         Soft Chime
                     </button>
-                    <button type="button" data-tone="double" class="tone-btn py-2.5 px-2 rounded-xl text-xs font-medium border transition-all cursor-pointer bg-slate-950/60 border-slate-800 text-slate-400 hover:text-slate-200">
+                    <button type="button" data-tone="double" aria-pressed="false" class="tone-btn min-h-[40px] py-2 px-2 rounded-xl text-xs font-medium border transition-all cursor-pointer bg-slate-950/60 border-slate-800 text-slate-400 hover:text-slate-200">
                         Double Pulse
                     </button>
-                    <button type="button" data-tone="woodblock" class="tone-btn py-2.5 px-2 rounded-xl text-xs font-medium border transition-all cursor-pointer bg-slate-950/60 border-slate-800 text-slate-400 hover:text-slate-200">
+                    <button type="button" data-tone="woodblock" aria-pressed="false" class="tone-btn min-h-[40px] py-2 px-2 rounded-xl text-xs font-medium border transition-all cursor-pointer bg-slate-950/60 border-slate-800 text-slate-400 hover:text-slate-200">
                         Woodblock
                     </button>
                 </div>
             </div>
 
-            <!-- Sliders Grid -->
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
-                <!-- Volume Slider -->
-                <div class="flex flex-col gap-2 bg-slate-950/50 p-3.5 rounded-2xl border border-slate-800/70">
-                    <div class="flex items-center justify-between text-xs">
-                        <span class="text-slate-300 font-medium">Volume</span>
-                        <span id="volumeLabel" class="font-mono text-sky-400 font-semibold">75%</span>
-                    </div>
-                    <input id="volumeSlider" type="range" min="0" max="100" value="75" class="w-full my-1">
+            <!-- Volume Slider (Full Width) -->
+            <div class="flex flex-col gap-1 bg-slate-950/50 px-3.5 pt-3 pb-2 rounded-2xl border border-slate-800/70">
+                <div class="flex items-center justify-between text-xs">
+                    <label for="volumeSlider" class="text-slate-300 font-medium">Volume</label>
+                    <span id="volumeLabel" class="font-mono text-sky-400 font-semibold">75%</span>
                 </div>
-
-                <!-- Pitch / Frequency Slider -->
-                <div class="flex flex-col gap-2 bg-slate-950/50 p-3.5 rounded-2xl border border-slate-800/70">
-                    <div class="flex items-center justify-between text-xs">
-                        <span class="text-slate-300 font-medium">Pitch</span>
-                        <span id="pitchLabel" class="font-mono text-sky-400 font-semibold">880 Hz</span>
-                    </div>
-                    <input id="pitchSlider" type="range" min="330" max="1760" step="10" value="880" class="w-full my-1">
-                </div>
+                <input
+                    id="volumeSlider"
+                    name="volume"
+                    type="range"
+                    min="0"
+                    max="100"
+                    value="75"
+                    aria-valuetext="75%"
+                >
             </div>
         </section>
 
-        <!-- Wake Lock & Background Sync Footer Card -->
+        <!-- Wake Lock Footer Card -->
         <section class="bg-slate-900/90 border border-slate-800/90 rounded-2xl p-4 flex items-center justify-between gap-3">
             <div class="flex items-center gap-3">
-                <div id="wakeIconBox" class="w-9 h-9 rounded-xl bg-slate-800 flex items-center justify-center text-slate-400 transition-colors">
-                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <div id="wakeIconBox" class="w-9 h-9 rounded-xl bg-slate-800 flex items-center justify-center text-slate-400 transition-colors shrink-0">
+                    <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                         <rect x="2" y="3" width="20" height="14" rx="2" ry="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/>
                     </svg>
                 </div>
                 <div>
                     <div class="flex items-center gap-2">
-                        <span class="text-xs font-semibold text-slate-200">Keep Screen Awake</span>
+                        <span id="wakeLockLabel" class="text-xs font-semibold text-slate-200">Keep Screen Awake</span>
                         <span id="wakeBadge" class="text-[10px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-400 font-medium">Off</span>
                     </div>
                     <p id="wakeSubtext" class="text-[11px] text-slate-400">Prevents display sleep while open</p>
@@ -271,35 +516,60 @@
             </div>
 
             <!-- Accessible Toggle Switch -->
-            <button 
-                id="wakeLockToggle" 
-                type="button" 
-                role="switch" 
+            <button
+                id="wakeLockToggle"
+                type="button"
+                role="switch"
                 aria-checked="false"
-                class="relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent bg-slate-700 transition-colors duration-200 ease-in-out focus:outline-none">
-                <span id="wakeLockKnob" class="pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out translate-x-0"></span>
+                aria-labelledby="wakeLockLabel"
+                class="relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent bg-slate-700 transition-colors duration-200 ease-in-out">
+                <span id="wakeLockKnob" aria-hidden="true" class="pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out translate-x-0"></span>
             </button>
         </section>
 
         <!-- Subtle Toast Notification Banner for Errors/Info -->
-        <div id="toastMessage" class="hidden text-center text-xs text-amber-300 bg-amber-500/10 border border-amber-500/30 rounded-xl py-2.5 px-4"></div>
+        <div id="toastMessage" role="status" aria-live="polite" class="hidden text-center text-xs text-amber-300 bg-amber-500/10 border border-amber-500/30 rounded-xl py-2.5 px-4"></div>
 
     </main>
 
     <script>
         /**
-         * On-The-Minute Precision Chime Application
-         * Uses Web Audio API lookahead scheduling synced directly to Date.now()
-         * to guarantee zero drift and sample-accurate firing at :00.000 seconds.
+         * On-The-Minute Streak Timer
+         * Synced directly to system wall-clock boundaries (:00.000) via Web Audio API
+         * lookahead scheduling. Tracks X consecutive on-the-minute beeps (default 30).
          */
         (() => {
+            // --- Constants ---
+            const MINUTE_RING_CIRCUMFERENCE = 2 * Math.PI * 108; // ~678.584
+            const SESSION_RING_CIRCUMFERENCE = 2 * Math.PI * 95; // ~596.903
+            const BASE_FREQUENCY = 880;
+            const MIN_GOAL_MINUTES = 1;
+            const MAX_GOAL_MINUTES = 240;
+            const LOOKAHEAD_MS = 1100; // Exceeds background timer 1s throttle floor
+            const CATCHUP_GRACE_MS = 2000;
+
             // --- DOM Elements ---
+            const srAnnouncer = document.getElementById('srAnnouncer');
+            const clockCardEl = document.getElementById('clockCard');
             const clockHoursEl = document.getElementById('clockHours');
             const clockMinutesEl = document.getElementById('clockMinutes');
             const clockSecondsEl = document.getElementById('clockSeconds');
+            const countdownPillEl = document.getElementById('countdownPill');
+            const countdownPrefixEl = document.getElementById('countdownPrefix');
             const countdownTextEl = document.getElementById('countdownText');
             const progressRingEl = document.getElementById('progressRing');
+            const sessionRingEl = document.getElementById('sessionRing');
             const visualFlashEl = document.getElementById('visualFlash');
+
+            const ringModeLabelEl = document.getElementById('ringModeLabel');
+            const completedCountEl = document.getElementById('completedCountEl');
+            const targetCountEl = document.getElementById('targetCountEl');
+            const streakSummaryLabelEl = document.getElementById('streakSummaryLabel');
+            const etaLabelEl = document.getElementById('etaLabel');
+            const streakProgressbarEl = document.getElementById('streakProgressbar');
+            const streakTilesEl = document.getElementById('streakTiles');
+            const streakLinearTrackEl = document.getElementById('streakLinearTrack');
+            const streakLinearFillEl = document.getElementById('streakLinearFill');
 
             const statusBadgeEl = document.getElementById('statusBadge');
             const statusDotEl = document.getElementById('statusDot');
@@ -308,14 +578,19 @@
             const toggleBtn = document.getElementById('toggleBtn');
             const toggleBtnText = document.getElementById('toggleBtnText');
             const toggleIconPlay = document.getElementById('toggleIconPlay');
-            const toggleIconStop = document.getElementById('toggleIconStop');
+            const toggleIconPause = document.getElementById('toggleIconPause');
+            const resetBtn = document.getElementById('resetBtn');
+            const resetBtnText = document.getElementById('resetBtnText');
             const testBtn = document.getElementById('testBtn');
+
+            const goalMinutesInput = document.getElementById('goalMinutesInput');
+            const goalDecrementBtn = document.getElementById('goalDecrementBtn');
+            const goalIncrementBtn = document.getElementById('goalIncrementBtn');
+            const presetButtons = document.querySelectorAll('.preset-btn');
 
             const toneButtons = document.querySelectorAll('.tone-btn');
             const volumeSlider = document.getElementById('volumeSlider');
             const volumeLabel = document.getElementById('volumeLabel');
-            const pitchSlider = document.getElementById('pitchSlider');
-            const pitchLabel = document.getElementById('pitchLabel');
 
             const wakeLockToggle = document.getElementById('wakeLockToggle');
             const wakeLockKnob = document.getElementById('wakeLockKnob');
@@ -325,26 +600,48 @@
             const toastMessage = document.getElementById('toastMessage');
 
             // --- Application State ---
-            const RING_CIRCUMFERENCE = 2 * Math.PI * 106; // ~666.017
+            let targetMinutes = 30;
+            let completedMinutes = 0;
             let isRunning = false;
+            let isCompleted = false;
+            let completedAtTimeStr = '';
+
             let audioCtx = null;
             let schedulerTimerId = null;
             let rafId = null;
 
-            // Track the exact epoch timestamp (in ms) of the last scheduled minute boundary
-            // so we never double-trigger or miss a boundary across background throttling.
+            // Boundary tracking so no minute ever double-triggers or drops
+            let sessionStartMinuteEpoch = 0;
             let lastScheduledMinuteEpoch = 0;
+            let lastCountedMinuteEpoch = 0;
+            let pendingBoundaryEpoch = 0;
+            let pendingBoundaryTimeoutId = null;
+            let pendingAudioCleanup = null;
 
-            // Audio parameters
+            // Reset confirmation state (prevents accidental wipe mid-streak)
+            let resetArmed = false;
+            let resetArmTimeoutId = null;
+
+            // Audio settings
             let selectedTone = 'beep';
             let volume = 0.75;
-            let baseFrequency = 880;
 
             // Wake Lock state
             let wakeLockSentinel = null;
             let wakeLockDesired = false;
 
-            // --- Helper: Show Non-Intrusive Toast ---
+            // Track rendered tile count to avoid needless DOM rebuilds
+            let renderedTileCount = 0;
+            let lastEtaMinuteKey = -1;
+
+            // --- Helpers ---
+            function announce(message) {
+                srAnnouncer.textContent = '';
+                requestAnimationFrame(() => {
+                    srAnnouncer.textContent = message;
+                });
+            }
+
             function showToast(msg, durationMs = 4000) {
                 toastMessage.textContent = msg;
                 toastMessage.classList.remove('hidden');
@@ -352,6 +649,19 @@
                 toastMessage._hideTimeout = setTimeout(() => {
                     toastMessage.classList.add('hidden');
                 }, durationMs);
+            }
+
+            function formatHHMM(date) {
+                const h = String(date.getHours()).padStart(2, '0');
+                const m = String(date.getMinutes()).padStart(2, '0');
+                return `${h}:${m}`;
+            }
+
+            function syncSliderValue() {
+                volumeSlider.style.setProperty('--attr-min', volumeSlider.min || 0);
+                volumeSlider.style.setProperty('--attr-max', volumeSlider.max || 100);
+                volumeSlider.style.setProperty('--control-value', volumeSlider.value);
+                volumeSlider.setAttribute('aria-valuetext', `${volumeSlider.value}%`);
             }
 
             // --- Web Audio API Engine ---
@@ -367,67 +677,77 @@
 
             /**
              * Synthesizes the selected chime sound at a precise AudioContext time.
-             * @param {number} startTime - AudioContext time in seconds when sound should begin.
+             * Returns a cancel() function in case the user pauses before the lookahead fires.
+             * @param {number} startTime - AudioContext time in seconds.
+             * @param {boolean} isFinalChime - Adds an uplifting harmonic completion cadence on the final minute.
              */
-            function playSynthesizedTone(startTime) {
+            function playSynthesizedTone(startTime, isFinalChime = false) {
+                const activeOscillators = [];
+                let masterGain = null;
+
                 try {
+                    if (volume <= 0) {
+                        return () => {};
+                    }
                     ensureAudioContext();
                     const t = Math.max(startTime, audioCtx.currentTime);
-                    const masterGain = audioCtx.createGain();
+                    masterGain = audioCtx.createGain();
                     masterGain.connect(audioCtx.destination);
 
-                    // Scale gain smoothly
                     const peakGain = Math.max(0.001, volume * 0.6);
 
                     if (selectedTone === 'beep') {
-                        // Crisp sine/triangle precision pip
                         const osc = audioCtx.createOscillator();
+                        const env = audioCtx.createGain();
                         osc.type = 'sine';
-                        osc.frequency.setValueAtTime(baseFrequency, t);
+                        osc.frequency.setValueAtTime(BASE_FREQUENCY, t);
 
-                        masterGain.gain.setValueAtTime(0.0001, t);
-                        masterGain.gain.linearRampToValueAtTime(peakGain, t + 0.008);
-                        masterGain.gain.exponentialRampToValueAtTime(0.0001, t + 0.18);
+                        env.gain.setValueAtTime(0.0001, t);
+                        env.gain.linearRampToValueAtTime(peakGain, t + 0.008);
+                        env.gain.exponentialRampToValueAtTime(0.0001, t + 0.18);
 
-                        osc.connect(masterGain);
+                        osc.connect(env);
+                        env.connect(masterGain);
                         osc.start(t);
                         osc.stop(t + 0.2);
+                        activeOscillators.push(osc);
 
                     } else if (selectedTone === 'chime') {
-                        // Harmonic soft bell chime (fundamental + octave overtone)
                         const osc1 = audioCtx.createOscillator();
                         const osc2 = audioCtx.createOscillator();
                         const overtoneGain = audioCtx.createGain();
+                        const env = audioCtx.createGain();
 
                         osc1.type = 'sine';
-                        osc1.frequency.setValueAtTime(baseFrequency, t);
+                        osc1.frequency.setValueAtTime(BASE_FREQUENCY, t);
 
                         osc2.type = 'sine';
-                        osc2.frequency.setValueAtTime(baseFrequency * 2, t);
+                        osc2.frequency.setValueAtTime(BASE_FREQUENCY * 2, t);
                         overtoneGain.gain.setValueAtTime(0.25, t);
 
-                        masterGain.gain.setValueAtTime(0.0001, t);
-                        masterGain.gain.linearRampToValueAtTime(peakGain, t + 0.015);
-                        masterGain.gain.exponentialRampToValueAtTime(0.0001, t + 0.85);
+                        env.gain.setValueAtTime(0.0001, t);
+                        env.gain.linearRampToValueAtTime(peakGain, t + 0.015);
+                        env.gain.exponentialRampToValueAtTime(0.0001, t + 0.85);
 
-                        osc1.connect(masterGain);
+                        osc1.connect(env);
                         osc2.connect(overtoneGain);
-                        overtoneGain.connect(masterGain);
+                        overtoneGain.connect(env);
+                        env.connect(masterGain);
 
                         osc1.start(t);
                         osc2.start(t);
                         osc1.stop(t + 0.9);
                         osc2.stop(t + 0.9);
+                        activeOscillators.push(osc1, osc2);
 
                     } else if (selectedTone === 'double') {
-                        // Two crisp rhythmic pulses (0ms and +130ms)
                         [0, 0.13].forEach((offset, idx) => {
                             const pulseStart = t + offset;
                             const osc = audioCtx.createOscillator();
                             const pulseGain = audioCtx.createGain();
 
                             osc.type = 'triangle';
-                            osc.frequency.setValueAtTime(idx === 0 ? baseFrequency : baseFrequency * 1.25, pulseStart);
+                            osc.frequency.setValueAtTime(idx === 0 ? BASE_FREQUENCY : BASE_FREQUENCY * 1.25, pulseStart);
 
                             pulseGain.gain.setValueAtTime(0.0001, pulseStart);
                             pulseGain.gain.linearRampToValueAtTime(peakGain * 0.85, pulseStart + 0.006);
@@ -438,67 +758,434 @@
 
                             osc.start(pulseStart);
                             osc.stop(pulseStart + 0.1);
+                            activeOscillators.push(osc);
                         });
 
                     } else if (selectedTone === 'woodblock') {
-                        // Resonant percussive woodblock pitch drop
                         const osc = audioCtx.createOscillator();
+                        const env = audioCtx.createGain();
                         osc.type = 'sine';
-                        osc.frequency.setValueAtTime(baseFrequency * 1.15, t);
-                        osc.frequency.exponentialRampToValueAtTime(baseFrequency * 0.75, t + 0.065);
+                        osc.frequency.setValueAtTime(BASE_FREQUENCY * 1.15, t);
+                        osc.frequency.exponentialRampToValueAtTime(BASE_FREQUENCY * 0.75, t + 0.065);
 
-                        masterGain.gain.setValueAtTime(0.0001, t);
-                        masterGain.gain.linearRampToValueAtTime(peakGain * 1.1, t + 0.004);
-                        masterGain.gain.exponentialRampToValueAtTime(0.0001, t + 0.09);
+                        env.gain.setValueAtTime(0.0001, t);
+                        env.gain.linearRampToValueAtTime(peakGain * 1.1, t + 0.004);
+                        env.gain.exponentialRampToValueAtTime(0.0001, t + 0.09);
 
-                        osc.connect(masterGain);
+                        osc.connect(env);
+                        env.connect(masterGain);
                         osc.start(t);
                         osc.stop(t + 0.1);
+                        activeOscillators.push(osc);
+                    }
+
+                    // Uplifting completion flourish right after the final minute's onset
+                    if (isFinalChime) {
+                        const notes = [
+                            { offset: 0.16, freq: BASE_FREQUENCY * 1.25, dur: 0.35 },
+                            { offset: 0.30, freq: BASE_FREQUENCY * 1.5, dur: 0.45 },
+                            { offset: 0.44, freq: BASE_FREQUENCY * 2.0, dur: 0.85 }
+                        ];
+                        notes.forEach(({ offset, freq, dur }) => {
+                            const noteStart = t + offset;
+                            const osc = audioCtx.createOscillator();
+                            const noteGain = audioCtx.createGain();
+                            osc.type = 'sine';
+                            osc.frequency.setValueAtTime(freq, noteStart);
+
+                            noteGain.gain.setValueAtTime(0.0001, noteStart);
+                            noteGain.gain.linearRampToValueAtTime(peakGain * 0.85, noteStart + 0.012);
+                            noteGain.gain.exponentialRampToValueAtTime(0.0001, noteStart + dur);
+
+                            osc.connect(noteGain);
+                            noteGain.connect(masterGain);
+                            osc.start(noteStart);
+                            osc.stop(noteStart + dur + 0.05);
+                            activeOscillators.push(osc);
+                        });
                     }
                 } catch (err) {
                     console.error('Audio synthesis error:', err);
                 }
+
+                return () => {
+                    try {
+                        if (masterGain) masterGain.disconnect();
+                        activeOscillators.forEach((osc) => {
+                            try { osc.stop(); } catch (_) {}
+                        });
+                    } catch (_) {}
+                };
+            }
+
+            function cancelPendingScheduledBoundary() {
+                if (pendingBoundaryTimeoutId !== null) {
+                    clearTimeout(pendingBoundaryTimeoutId);
+                    pendingBoundaryTimeoutId = null;
+                }
+                if (pendingAudioCleanup) {
+                    pendingAudioCleanup();
+                    pendingAudioCleanup = null;
+                }
+                pendingBoundaryEpoch = 0;
             }
 
             // --- Visual Pulse Feedback ---
-            function triggerVisualPulse() {
+            function triggerVisualPulse(isFinal = false) {
+                visualFlashEl.style.setProperty(
+                    '--pulse-color',
+                    isFinal ? 'rgba(52, 211, 153, 0.8)' : 'rgba(56, 189, 248, 0.7)'
+                );
+                visualFlashEl.classList.toggle('border-emerald-400', isFinal);
+                visualFlashEl.classList.toggle('border-sky-400', !isFinal);
+
                 visualFlashEl.classList.remove('animate-chime-pulse');
-                // Force reflow to restart animation reliably
                 void visualFlashEl.offsetWidth;
                 visualFlashEl.classList.add('animate-chime-pulse');
             }
 
-            // --- Precision System-Clock Lookahead Scheduler ---
-            /**
-             * Checks system wall clock (Date.now()) frequently.
-             * When within 150ms of the next exact minute boundary (:00.000),
-             * schedules the Web Audio oscillator at the exact hardware audio clock offset.
-             */
-            function checkAndScheduleMinuteChime() {
-                if (!isRunning) return;
+            // --- Streak Grid & Session UI Rendering ---
+            function getGridColumns(total) {
+                if (total <= 10) return total;
+                if (total === 12) return 6;
+                if (total === 15) return 5;
+                return 10;
+            }
 
-                // Keep AudioContext awake if browser tries to suspend it
+            function renderStreakIndicator() {
+                const clampedCompleted = Math.min(completedMinutes, targetMinutes);
+                const pct = targetMinutes > 0 ? (clampedCompleted / targetMinutes) * 100 : 0;
+
+                // Update accessible progressbar metadata
+                streakProgressbarEl.setAttribute('aria-valuemax', String(targetMinutes));
+                streakProgressbarEl.setAttribute('aria-valuenow', String(clampedCompleted));
+                streakProgressbarEl.setAttribute(
+                    'aria-valuetext',
+                    `${clampedCompleted} of ${targetMinutes} minutes completed`
+                );
+
+                // Inner SVG ring
+                const sessionOffset = SESSION_RING_CIRCUMFERENCE * (1 - clampedCompleted / targetMinutes);
+                sessionRingEl.style.strokeDashoffset = sessionOffset;
+                sessionRingEl.setAttribute('opacity', clampedCompleted > 0 ? '1' : '0');
+
+                if (targetMinutes <= 60) {
+                    streakTilesEl.classList.remove('hidden');
+                    streakLinearTrackEl.classList.add('hidden');
+
+                    if (renderedTileCount !== targetMinutes) {
+                        streakTilesEl.style.gridTemplateColumns = `repeat(${getGridColumns(targetMinutes)}, minmax(0, 1fr))`;
+                        const fragment = document.createDocumentFragment();
+                        for (let i = 0; i < targetMinutes; i++) {
+                            const tile = document.createElement('span');
+                            tile.className = 'h-2.5 rounded-full transition-colors duration-300';
+                            tile.title = `Minute ${i + 1}`;
+                            fragment.appendChild(tile);
+                        }
+                        streakTilesEl.replaceChildren(fragment);
+                        renderedTileCount = targetMinutes;
+                    }
+
+                    const tiles = streakTilesEl.children;
+                    for (let i = 0; i < tiles.length; i++) {
+                        const tile = tiles[i];
+                        if (i < clampedCompleted) {
+                            tile.className = 'h-2.5 rounded-full transition-colors duration-300 bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.45)]';
+                        } else if (isRunning && i === clampedCompleted) {
+                            tile.className = 'h-2.5 rounded-full transition-colors duration-300 bg-sky-400/45 ring-1 ring-sky-400/80';
+                        } else {
+                            tile.className = 'h-2.5 rounded-full transition-colors duration-300 bg-slate-800';
+                        }
+                    }
+                } else {
+                    streakTilesEl.classList.add('hidden');
+                    streakLinearTrackEl.classList.remove('hidden');
+                    streakLinearFillEl.style.width = `${pct}%`;
+                }
+            }
+
+            function updateEtaDisplay(nowMs = Date.now()) {
+                if (isCompleted) {
+                    etaLabelEl.textContent = completedAtTimeStr ? `Finished ${completedAtTimeStr}` : 'Goal complete';
+                    etaLabelEl.className = 'font-mono text-[11px] font-semibold text-emerald-400';
+                    return;
+                }
+
+                const remaining = Math.max(0, targetMinutes - completedMinutes);
+                if (remaining === 0) {
+                    etaLabelEl.textContent = 'Done';
+                    etaLabelEl.className = 'font-mono text-[11px] text-emerald-400';
+                    return;
+                }
+
+                const nextMinuteEpoch = Math.floor(nowMs / 60000) * 60000 + 60000;
+                const finalBeepDate = new Date(nextMinuteEpoch + (remaining - 1) * 60000);
+                const prefix = isRunning ? 'Final beep' : 'If started now';
+                etaLabelEl.textContent = `${prefix} ${formatHHMM(finalBeepDate)}`;
+                etaLabelEl.className = 'font-mono text-[11px] text-slate-400';
+            }
+
+            function updateDocumentTitle() {
+                if (isCompleted) {
+                    document.title = `Done! ${completedMinutes}/${targetMinutes} · Minute Chime`;
+                } else if (isRunning) {
+                    document.title = `${completedMinutes}/${targetMinutes} · Minute Chime`;
+                } else if (completedMinutes > 0) {
+                    document.title = `Paused ${completedMinutes}/${targetMinutes} · Minute Chime`;
+                } else {
+                    document.title = `Minute Chime · ${targetMinutes}m Streak Timer`;
+                }
+            }
+
+            function disarmReset() {
+                resetArmed = false;
+                clearTimeout(resetArmTimeoutId);
+                resetArmTimeoutId = null;
+                resetBtnText.textContent = 'Reset';
+                resetBtn.classList.remove('bg-rose-500/20', 'border-rose-500/50', 'text-rose-200', 'hover:bg-rose-500/30');
+                resetBtn.classList.add('bg-slate-800', 'border-slate-700/70', 'text-slate-200', 'hover:bg-slate-700');
+            }
+
+            function updateGoalControlsUI() {
+                if (document.activeElement !== goalMinutesInput) {
+                    goalMinutesInput.value = String(targetMinutes);
+                }
+                goalDecrementBtn.disabled = targetMinutes <= MIN_GOAL_MINUTES;
+                goalIncrementBtn.disabled = targetMinutes >= MAX_GOAL_MINUTES;
+
+                presetButtons.forEach((btn) => {
+                    const isMatch = Number(btn.dataset.minutes) === targetMinutes;
+                    btn.setAttribute('aria-pressed', String(isMatch));
+                    if (isMatch) {
+                        btn.classList.remove('bg-slate-950/60', 'border-slate-800', 'text-slate-400', 'hover:text-slate-200');
+                        btn.classList.add('bg-sky-500/15', 'border-sky-500/50', 'text-sky-300');
+                    } else {
+                        btn.classList.remove('bg-sky-500/15', 'border-sky-500/50', 'text-sky-300');
+                        btn.classList.add('bg-slate-950/60', 'border-slate-800', 'text-slate-400', 'hover:text-slate-200');
+                    }
+                });
+            }
+
+            function updateSessionUI() {
+                completedCountEl.textContent = String(completedMinutes);
+                targetCountEl.textContent = String(targetMinutes);
+
+                const remaining = Math.max(0, targetMinutes - completedMinutes);
+
+                // Reset primary button base style variants cleanly
+                toggleBtn.classList.remove(
+                    'bg-sky-500', 'hover:bg-sky-400', 'shadow-sky-500/20',
+                    'bg-amber-400', 'hover:bg-amber-300', 'shadow-amber-500/20',
+                    'bg-emerald-400', 'hover:bg-emerald-300', 'shadow-emerald-500/20'
+                );
+
+                // Reset status badge classes cleanly
+                statusBadgeEl.classList.remove(
+                    'bg-slate-900', 'border-slate-800', 'text-slate-400',
+                    'bg-emerald-500/10', 'border-emerald-500/30', 'text-emerald-300',
+                    'bg-amber-500/10', 'border-amber-500/30', 'text-amber-300'
+                );
+                statusDotEl.classList.remove('bg-slate-500', 'bg-emerald-400', 'bg-amber-400', 'motion-safe:animate-ping');
+
+                // Card subtle border accent on completion
+                clockCardEl.classList.toggle('border-emerald-500/40', isCompleted);
+                clockCardEl.classList.toggle('border-slate-800/90', !isCompleted);
+
+                // Ensure countdownTextEl is visible whenever not completed
+                countdownTextEl.classList.toggle('hidden', isCompleted);
+
+                if (isCompleted) {
+                    ringModeLabelEl.textContent = 'Goal Reached';
+                    ringModeLabelEl.className = 'text-[10px] font-semibold uppercase tracking-widest text-emerald-400 mb-0.5';
+                    completedCountEl.className = 'text-4xl sm:text-5xl font-bold tracking-tight text-emerald-300';
+                    progressRingEl.setAttribute('stroke', '#34d399');
+
+                    countdownPillEl.className = 'mt-2 px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/35 flex items-center gap-1.5 transition-colors';
+                    countdownPrefixEl.textContent = 'Streak complete';
+                    countdownPrefixEl.className = 'text-[11px] font-semibold text-emerald-300';
+                    countdownTextEl.textContent = '';
+
+                    streakSummaryLabelEl.textContent = `${completedMinutes} of ${targetMinutes} · Complete!`;
+                    streakSummaryLabelEl.className = 'font-semibold text-emerald-300';
+
+                    toggleBtn.classList.add('bg-emerald-400', 'hover:bg-emerald-300', 'shadow-emerald-500/20');
+                    toggleBtnText.textContent = 'New Session';
+                    toggleIconPlay.classList.remove('hidden');
+                    toggleIconPause.classList.add('hidden');
+
+                    statusBadgeEl.classList.add('bg-emerald-500/10', 'border-emerald-500/30', 'text-emerald-300');
+                    statusDotEl.classList.add('bg-emerald-400');
+                    statusTextEl.textContent = `Complete · ${completedMinutes}/${targetMinutes}`;
+
+                } else if (isRunning) {
+                    ringModeLabelEl.textContent = 'Minutes';
+                    ringModeLabelEl.className = 'text-[10px] font-semibold uppercase tracking-widest text-sky-400 mb-0.5';
+                    completedCountEl.className = 'text-4xl sm:text-5xl font-bold tracking-tight text-white';
+                    progressRingEl.setAttribute('stroke', '#38bdf8');
+
+                    countdownPillEl.className = 'mt-2 px-3 py-1 rounded-full bg-slate-950/75 border border-slate-800/80 flex items-center gap-1.5 transition-colors';
+                    countdownPrefixEl.textContent = completedMinutes === 0 ? 'First beep' : 'Next beep';
+                    countdownPrefixEl.className = 'text-[11px] text-slate-400';
+
+                    streakSummaryLabelEl.textContent = completedMinutes === 0
+                        ? `Waiting for minute 1 of ${targetMinutes}`
+                        : `${completedMinutes} of ${targetMinutes} · ${remaining} left`;
+                    streakSummaryLabelEl.className = 'font-medium text-slate-200';
+
+                    toggleBtn.classList.add('bg-amber-400', 'hover:bg-amber-300', 'shadow-amber-500/20');
+                    toggleBtnText.textContent = 'Pause';
+                    toggleIconPlay.classList.add('hidden');
+                    toggleIconPause.classList.remove('hidden');
+
+                    statusBadgeEl.classList.add('bg-emerald-500/10', 'border-emerald-500/30', 'text-emerald-300');
+                    statusDotEl.classList.add('bg-emerald-400', 'motion-safe:animate-ping');
+                    statusTextEl.textContent = `Active · ${completedMinutes}/${targetMinutes}`;
+
+                } else if (completedMinutes > 0) {
+                    ringModeLabelEl.textContent = 'Paused';
+                    ringModeLabelEl.className = 'text-[10px] font-semibold uppercase tracking-widest text-amber-400 mb-0.5';
+                    completedCountEl.className = 'text-4xl sm:text-5xl font-bold tracking-tight text-white';
+                    progressRingEl.setAttribute('stroke', '#38bdf8');
+
+                    countdownPillEl.className = 'mt-2 px-3 py-1 rounded-full bg-amber-500/10 border border-amber-500/30 flex items-center gap-1.5 transition-colors';
+                    countdownPrefixEl.textContent = 'Paused';
+                    countdownPrefixEl.className = 'text-[11px] font-medium text-amber-300';
+                    countdownTextEl.textContent = `${remaining}m left`;
+
+                    streakSummaryLabelEl.textContent = `${completedMinutes} of ${targetMinutes} · ${remaining} left`;
+                    streakSummaryLabelEl.className = 'font-medium text-slate-300';
+
+                    toggleBtn.classList.add('bg-sky-500', 'hover:bg-sky-400', 'shadow-sky-500/20');
+                    toggleBtnText.textContent = 'Resume';
+                    toggleIconPlay.classList.remove('hidden');
+                    toggleIconPause.classList.add('hidden');
+
+                    statusBadgeEl.classList.add('bg-amber-500/10', 'border-amber-500/30', 'text-amber-300');
+                    statusDotEl.classList.add('bg-amber-400');
+                    statusTextEl.textContent = `Paused · ${completedMinutes}/${targetMinutes}`;
+
+                } else {
+                    ringModeLabelEl.textContent = 'Minutes';
+                    ringModeLabelEl.className = 'text-[10px] font-semibold uppercase tracking-widest text-slate-400 mb-0.5';
+                    completedCountEl.className = 'text-4xl sm:text-5xl font-bold tracking-tight text-white';
+                    progressRingEl.setAttribute('stroke', '#38bdf8');
+
+                    countdownPillEl.className = 'mt-2 px-3 py-1 rounded-full bg-slate-950/75 border border-slate-800/80 flex items-center gap-1.5 transition-colors';
+                    countdownPrefixEl.textContent = 'Next :00 in';
+                    countdownPrefixEl.className = 'text-[11px] text-slate-400';
+
+                    streakSummaryLabelEl.textContent = `0 of ${targetMinutes} minutes`;
+                    streakSummaryLabelEl.className = 'font-medium text-slate-300';
+
+                    toggleBtn.classList.add('bg-sky-500', 'hover:bg-sky-400', 'shadow-sky-500/20');
+                    toggleBtnText.textContent = `Start ${targetMinutes}m`;
+                    toggleIconPlay.classList.remove('hidden');
+                    toggleIconPause.classList.add('hidden');
+
+                    statusBadgeEl.classList.add('bg-slate-900', 'border-slate-800', 'text-slate-400');
+                    statusDotEl.classList.add('bg-slate-500');
+                    statusTextEl.textContent = 'Standby';
+                }
+
+                resetBtn.disabled = completedMinutes === 0 && !isCompleted;
+                if (resetBtn.disabled) {
+                    disarmReset();
+                }
+
+                renderStreakIndicator();
+                updateGoalControlsUI();
+                updateEtaDisplay();
+                updateDocumentTitle();
+            }
+
+            // --- Session Boundary & Completion Logic ---
+            function handleMinuteBoundaryReached(boundaryEpoch) {
+                if (!isRunning || lastCountedMinuteEpoch === boundaryEpoch) return;
+
+                lastCountedMinuteEpoch = boundaryEpoch;
+                pendingBoundaryTimeoutId = null;
+                pendingBoundaryEpoch = 0;
+
+                completedMinutes = Math.min(targetMinutes, completedMinutes + 1);
+                const hitGoal = completedMinutes >= targetMinutes;
+
+                triggerVisualPulse(hitGoal);
+
+                if (hitGoal) {
+                    // Keep the final celebratory audio ringing; only stop future scheduling
+                    pendingAudioCleanup = null;
+                    completeSession(true);
+                } else {
+                    pendingAudioCleanup = null;
+                    updateSessionUI();
+                }
+            }
+
+            function completeSession(announceCompletion = true) {
+                isRunning = false;
+                isCompleted = true;
+                completedAtTimeStr = formatHHMM(new Date());
+                clearInterval(schedulerTimerId);
+                schedulerTimerId = null;
+                disarmReset();
+                updateSessionUI();
+
+                if (announceCompletion) {
+                    announce(`Goal reached! Completed ${completedMinutes} of ${targetMinutes} minutes.`);
+                }
+            }
+
+            // --- Precision System-Clock Lookahead Scheduler ---
+            function checkAndScheduleMinuteChime() {
+                if (!isRunning || isCompleted) return;
+
                 if (audioCtx && audioCtx.state === 'suspended') {
                     audioCtx.resume();
                 }
 
                 const nowMs = Date.now();
-                const msIntoMinute = nowMs % 60000;
+                const currentMinuteEpoch = Math.floor(nowMs / 60000) * 60000;
+                const msIntoMinute = nowMs - currentMinuteEpoch;
                 const msUntilNextMinute = 60000 - msIntoMinute;
-                const nextMinuteEpoch = nowMs + msUntilNextMinute;
+                const nextMinuteEpoch = currentMinuteEpoch + 60000;
 
-                // Lookahead window: 200ms before top of the minute
-                if (msUntilNextMinute <= 200 && lastScheduledMinuteEpoch !== nextMinuteEpoch) {
+                // Flush an already-scheduled boundary immediately if its timeout slipped past :00.000
+                if (pendingBoundaryEpoch > 0 && nowMs >= pendingBoundaryEpoch) {
+                    if (pendingBoundaryTimeoutId !== null) {
+                        clearTimeout(pendingBoundaryTimeoutId);
+                        pendingBoundaryTimeoutId = null;
+                    }
+                    handleMinuteBoundaryReached(pendingBoundaryEpoch);
+                    if (!isRunning || isCompleted) return;
+                }
+
+                // Catch-up safeguard if background throttling caused lookahead to miss :59 -> :00
+                if (
+                    msIntoMinute < CATCHUP_GRACE_MS &&
+                    currentMinuteEpoch > sessionStartMinuteEpoch &&
+                    lastScheduledMinuteEpoch < currentMinuteEpoch &&
+                    lastCountedMinuteEpoch < currentMinuteEpoch
+                ) {
+                    lastScheduledMinuteEpoch = currentMinuteEpoch;
+                    const isFinal = (completedMinutes + 1) >= targetMinutes;
+                    playSynthesizedTone(audioCtx.currentTime, isFinal);
+                    handleMinuteBoundaryReached(currentMinuteEpoch);
+                    return;
+                }
+
+                // Standard hardware-accurate lookahead scheduling before the next :00.000
+                if (msUntilNextMinute <= LOOKAHEAD_MS && lastScheduledMinuteEpoch !== nextMinuteEpoch) {
                     lastScheduledMinuteEpoch = nextMinuteEpoch;
+                    pendingBoundaryEpoch = nextMinuteEpoch;
+
                     const delaySeconds = msUntilNextMinute / 1000;
                     const targetAudioTime = audioCtx.currentTime + delaySeconds;
+                    const isFinal = (completedMinutes + 1) >= targetMinutes;
 
-                    // Schedule hardware-accurate audio
-                    playSynthesizedTone(targetAudioTime);
+                    pendingAudioCleanup = playSynthesizedTone(targetAudioTime, isFinal);
 
-                    // Schedule visual pulse aligned with the exact millisecond
-                    setTimeout(() => {
-                        if (isRunning) triggerVisualPulse();
+                    pendingBoundaryTimeoutId = setTimeout(() => {
+                        handleMinuteBoundaryReached(nextMinuteEpoch);
                     }, msUntilNextMinute);
                 }
             }
@@ -508,27 +1195,32 @@
                 const now = new Date();
                 const nowMs = now.getTime();
 
-                const hours = String(now.getHours()).padStart(2, '0');
-                const minutes = String(now.getMinutes()).padStart(2, '0');
-                const seconds = String(now.getSeconds()).padStart(2, '0');
+                clockHoursEl.textContent = String(now.getHours()).padStart(2, '0');
+                clockMinutesEl.textContent = String(now.getMinutes()).padStart(2, '0');
+                clockSecondsEl.textContent = String(now.getSeconds()).padStart(2, '0');
 
-                clockHoursEl.textContent = hours;
-                clockMinutesEl.textContent = minutes;
-                clockSecondsEl.textContent = seconds;
-
-                // Calculate exact fractional progress through the current minute (0.0 to 1.0)
                 const msIntoMinute = nowMs % 60000;
                 const remainingSeconds = (60000 - msIntoMinute) / 1000;
                 const progressFraction = msIntoMinute / 60000;
 
-                // Update countdown text
-                countdownTextEl.textContent = `${remainingSeconds.toFixed(1)}s`;
+                if (isCompleted) {
+                    progressRingEl.style.strokeDashoffset = 0;
+                } else {
+                    const dashOffset = MINUTE_RING_CIRCUMFERENCE * (1 - progressFraction);
+                    progressRingEl.style.strokeDashoffset = dashOffset;
 
-                // Update SVG radial ring
-                const dashOffset = RING_CIRCUMFERENCE * (1 - progressFraction);
-                progressRingEl.style.strokeDashoffset = dashOffset;
+                    if (isRunning || completedMinutes === 0) {
+                        countdownTextEl.textContent = `${remainingSeconds.toFixed(1)}s`;
+                    }
+                }
 
-                // Run scheduler check inside RAF as well for sub-16ms responsiveness
+                // Refresh ETA whenever the wall-clock minute rolls over
+                const currentMinuteKey = Math.floor(nowMs / 60000);
+                if (currentMinuteKey !== lastEtaMinuteKey) {
+                    lastEtaMinuteKey = currentMinuteKey;
+                    updateEtaDisplay(nowMs);
+                }
+
                 if (isRunning) {
                     checkAndScheduleMinuteChime();
                 }
@@ -536,86 +1228,202 @@
                 rafId = requestAnimationFrame(updateClockUI);
             }
 
-            // --- Start / Stop Controls ---
-            function startChime() {
+            // --- Session Controls ---
+            function startSession() {
                 ensureAudioContext();
+                disarmReset();
+
+                if (isCompleted) {
+                    completedMinutes = 0;
+                    isCompleted = false;
+                    completedAtTimeStr = '';
+                    lastCountedMinuteEpoch = 0;
+                }
+
+                const nowMs = Date.now();
+                sessionStartMinuteEpoch = Math.floor(nowMs / 60000) * 60000;
+                lastScheduledMinuteEpoch = lastCountedMinuteEpoch;
                 isRunning = true;
-                lastScheduledMinuteEpoch = 0;
 
-                // Update UI state
-                toggleBtn.classList.remove('bg-sky-500', 'hover:bg-sky-400', 'text-slate-950', 'shadow-sky-500/20');
-                toggleBtn.classList.add('bg-rose-500', 'hover:bg-rose-400', 'text-white', 'shadow-rose-500/20');
-                toggleBtnText.textContent = 'Stop Chime';
-                toggleIconPlay.classList.add('hidden');
-                toggleIconStop.classList.remove('hidden');
-
-                statusBadgeEl.classList.remove('bg-slate-900', 'border-slate-800', 'text-slate-400');
-                statusBadgeEl.classList.add('bg-emerald-500/10', 'border-emerald-500/30', 'text-emerald-300');
-                statusDotEl.classList.remove('bg-slate-600');
-                statusDotEl.classList.add('bg-emerald-400', 'animate-ping');
-                statusTextEl.textContent = 'Active (:00)';
-
-                // Background interval backup (runs even when tab is throttled)
                 clearInterval(schedulerTimerId);
                 schedulerTimerId = setInterval(checkAndScheduleMinuteChime, 50);
 
-                // Automatically enable Wake Lock if supported and user hasn't explicitly turned it off
+                updateSessionUI();
+                checkAndScheduleMinuteChime();
+
+                announce(
+                    completedMinutes === 0
+                        ? `Started ${targetMinutes}-minute session. First beep at the next minute.`
+                        : `Resumed session at ${completedMinutes} of ${targetMinutes} minutes.`
+                );
+
+                // Automatically enable Wake Lock if supported and not already active
                 if ('wakeLock' in navigator && !wakeLockDesired) {
                     setWakeLock(true);
                 }
             }
 
-            function stopChime() {
+            function pauseSession() {
                 isRunning = false;
                 clearInterval(schedulerTimerId);
                 schedulerTimerId = null;
+                cancelPendingScheduledBoundary();
+                lastScheduledMinuteEpoch = lastCountedMinuteEpoch;
+                disarmReset();
+                updateSessionUI();
 
-                // Update UI state
-                toggleBtn.classList.remove('bg-rose-500', 'hover:bg-rose-400', 'text-white', 'shadow-rose-500/20');
-                toggleBtn.classList.add('bg-sky-500', 'hover:bg-sky-400', 'text-slate-950', 'shadow-sky-500/20');
-                toggleBtnText.textContent = 'Start Chime';
-                toggleIconStop.classList.add('hidden');
-                toggleIconPlay.classList.remove('hidden');
-
-                statusBadgeEl.classList.remove('bg-emerald-500/10', 'border-emerald-500/30', 'text-emerald-300');
-                statusBadgeEl.classList.add('bg-slate-900', 'border-slate-800', 'text-slate-400');
-                statusDotEl.classList.remove('bg-emerald-400', 'animate-ping');
-                statusDotEl.classList.add('bg-slate-600');
-                statusTextEl.textContent = 'Standby';
+                announce(
+                    completedMinutes === 0
+                        ? 'Session stopped.'
+                        : `Session paused at ${completedMinutes} of ${targetMinutes} minutes.`
+                );
             }
 
+            function resetSession() {
+                isRunning = false;
+                isCompleted = false;
+                completedMinutes = 0;
+                completedAtTimeStr = '';
+                clearInterval(schedulerTimerId);
+                schedulerTimerId = null;
+                cancelPendingScheduledBoundary();
+                lastScheduledMinuteEpoch = 0;
+                lastCountedMinuteEpoch = 0;
+                disarmReset();
+                updateSessionUI();
+                announce(`Session reset. Target set to ${targetMinutes} minutes.`);
+            }
+
+            function setTargetMinutes(rawValue) {
+                const parsed = parseInt(rawValue, 10);
+                if (Number.isNaN(parsed)) {
+                    goalMinutesInput.value = String(targetMinutes);
+                    return;
+                }
+
+                const clamped = Math.min(MAX_GOAL_MINUTES, Math.max(MIN_GOAL_MINUTES, parsed));
+                if (clamped === targetMinutes) {
+                    goalMinutesInput.value = String(targetMinutes);
+                    return;
+                }
+
+                targetMinutes = clamped;
+                goalMinutesInput.value = String(targetMinutes);
+
+                if (isCompleted) {
+                    if (targetMinutes > completedMinutes) {
+                        // Extend an already-completed streak seamlessly
+                        isCompleted = false;
+                        completedAtTimeStr = '';
+                    } else {
+                        // Picking a shorter goal after finishing sets up a fresh session
+                        completedMinutes = 0;
+                        isCompleted = false;
+                        completedAtTimeStr = '';
+                        lastCountedMinuteEpoch = 0;
+                    }
+                } else if (completedMinutes >= targetMinutes) {
+                    completedMinutes = targetMinutes;
+                    cancelPendingScheduledBoundary();
+                    completeSession(isRunning);
+                    return;
+                }
+
+                updateSessionUI();
+            }
+
+            // --- Event Listeners: Primary Actions ---
             toggleBtn.addEventListener('click', () => {
                 if (isRunning) {
-                    stopChime();
+                    pauseSession();
                 } else {
-                    startChime();
+                    startSession();
                 }
             });
 
-            // Test Beep Button
-            testBtn.addEventListener('click', () => {
-                ensureAudioContext();
-                playSynthesizedTone(audioCtx.currentTime);
-                triggerVisualPulse();
+            resetBtn.addEventListener('click', () => {
+                if (resetBtn.disabled) return;
+
+                // Protect streaks of 2+ minutes from accidental one-tap wipes
+                if (completedMinutes >= 2 && !isCompleted && !resetArmed) {
+                    resetArmed = true;
+                    resetBtnText.textContent = 'Confirm?';
+                    resetBtn.classList.remove('bg-slate-800', 'border-slate-700/70', 'text-slate-200', 'hover:bg-slate-700');
+                    resetBtn.classList.add('bg-rose-500/20', 'border-rose-500/50', 'text-rose-200', 'hover:bg-rose-500/30');
+                    announce('Click reset again within 3 seconds to clear your streak.');
+
+                    clearTimeout(resetArmTimeoutId);
+                    resetArmTimeoutId = setTimeout(disarmReset, 3000);
+                    return;
+                }
+
+                resetSession();
             });
 
-            // --- Audio Settings Event Listeners ---
+            testBtn.addEventListener('click', () => {
+                ensureAudioContext();
+                playSynthesizedTone(audioCtx.currentTime, false);
+                triggerVisualPulse(false);
+            });
+
+            // --- Event Listeners: Session Goal Controls ---
+            goalDecrementBtn.addEventListener('click', () => {
+                setTargetMinutes(targetMinutes - 1);
+            });
+
+            goalIncrementBtn.addEventListener('click', () => {
+                setTargetMinutes(targetMinutes + 1);
+            });
+
+            goalMinutesInput.addEventListener('change', (e) => {
+                setTargetMinutes(e.target.value);
+            });
+
+            goalMinutesInput.addEventListener('blur', (e) => {
+                setTargetMinutes(e.target.value);
+            });
+
+            goalMinutesInput.addEventListener('keydown', (e) => {
+                if (e.isComposing) return;
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    setTargetMinutes(goalMinutesInput.value);
+                    goalMinutesInput.blur();
+                }
+            });
+
+            // Prevent mouse-wheel scrolling from silently altering the target when scrolling the page
+            goalMinutesInput.addEventListener('wheel', (e) => {
+                if (document.activeElement === goalMinutesInput) {
+                    e.preventDefault();
+                }
+            }, { passive: false });
+
+            presetButtons.forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    setTargetMinutes(btn.dataset.minutes);
+                });
+            });
+
+            // --- Event Listeners: Audio Settings ---
             toneButtons.forEach((btn) => {
                 btn.addEventListener('click', () => {
                     selectedTone = btn.dataset.tone;
 
-                    // Update active pill styling
                     toneButtons.forEach((b) => {
-                        b.classList.remove('bg-sky-500/15', 'border-sky-500/50', 'text-sky-300');
-                        b.classList.add('bg-slate-950/60', 'border-slate-800', 'text-slate-400');
+                        const active = b === btn;
+                        b.setAttribute('aria-pressed', String(active));
+                        b.classList.toggle('bg-sky-500/15', active);
+                        b.classList.toggle('border-sky-500/50', active);
+                        b.classList.toggle('text-sky-300', active);
+                        b.classList.toggle('bg-slate-950/60', !active);
+                        b.classList.toggle('border-slate-800', !active);
+                        b.classList.toggle('text-slate-400', !active);
                     });
-                    btn.classList.remove('bg-slate-950/60', 'border-slate-800', 'text-slate-400');
-                    btn.classList.add('bg-sky-500/15', 'border-sky-500/50', 'text-sky-300');
 
-                    // Preview the selected tone immediately
                     ensureAudioContext();
-                    playSynthesizedTone(audioCtx.currentTime);
-                    triggerVisualPulse();
+                    playSynthesizedTone(audioCtx.currentTime, false);
+                    triggerVisualPulse(false);
                 });
             });
 
@@ -623,18 +1431,7 @@
                 const val = Number(e.target.value);
                 volume = val / 100;
                 volumeLabel.textContent = `${val}%`;
-            });
-
-            pitchSlider.addEventListener('input', (e) => {
-                baseFrequency = Number(e.target.value);
-                pitchLabel.textContent = `${baseFrequency} Hz`;
-            });
-
-            // Play preview when releasing pitch slider
-            pitchSlider.addEventListener('change', () => {
-                ensureAudioContext();
-                playSynthesizedTone(audioCtx.currentTime);
-                triggerVisualPulse();
+                syncSliderValue();
             });
 
             // --- Screen Wake Lock API Integration ---
@@ -657,7 +1454,6 @@
                         updateWakeLockUI(true, true);
 
                         wakeLockSentinel.addEventListener('release', () => {
-                            // If released automatically (e.g., tab minimized), reflect state cleanly
                             if (!wakeLockDesired) {
                                 updateWakeLockUI(false, false);
                             }
@@ -719,9 +1515,7 @@
                         try {
                             wakeLockSentinel = await navigator.wakeLock.request('screen');
                             updateWakeLockUI(true, true);
-                        } catch (e) {
-                            // Ignore silent re-acquire error
-                        }
+                        } catch (_) {}
                     }
                     if (isRunning) {
                         ensureAudioContext();
@@ -730,7 +1524,9 @@
                 }
             });
 
-            // Initialize real-time clock loop immediately on load
+            // --- Initialize ---
+            syncSliderValue();
+            updateSessionUI();
             rafId = requestAnimationFrame(updateClockUI);
         })();
     </script>
